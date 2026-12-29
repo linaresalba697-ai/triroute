@@ -1,0 +1,1188 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0b131e" />
+    <title>TriRoute · Simulador GPX Triatlón</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #080f18;
+        --surface: #0f1b2b;
+        --surface-2: #15253a;
+        --border: #1f3552;
+        --text: #eef6ff;
+        --muted: #8ea7c7;
+        --accent: #06b6d4;
+        --accent-2: #22d3ee;
+        --accent-soft: rgba(6, 182, 212, 0.16);
+        --green: #10b981;
+        --yellow: #eab308;
+        --orange: #f97316;
+        --red: #ef4444;
+        --shadow: 0 8px 26px rgba(0, 0, 0, 0.35);
+      }
+
+      * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+      body {
+        margin: 0;
+        font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        padding-top: env(safe-area-inset-top);
+        padding-bottom: calc(86px + env(safe-area-inset-bottom));
+      }
+
+      header {
+        position: sticky;
+        top: 0;
+        z-index: 20;
+        background: rgba(8, 15, 24, 0.94);
+        backdrop-filter: blur(12px);
+        border-bottom: 1px solid var(--border);
+        padding: 10px 16px;
+      }
+
+      .header-row {
+        max-width: 820px;
+        margin: 0 auto;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+      }
+
+      .brand { display: flex; align-items: center; gap: 10px; }
+      .brand-logo {
+        width: 40px;
+        height: 40px;
+        border-radius: 12px;
+        background: linear-gradient(135deg, #0891b2, #22d3ee);
+        display: grid;
+        place-items: center;
+        box-shadow: 0 4px 14px rgba(6, 182, 212, 0.35);
+      }
+      .brand h1 { margin: 0; font-size: 1.08rem; letter-spacing: -0.01em; }
+      .brand small { display: block; color: var(--muted); font-size: 0.74rem; }
+
+      .total-pill {
+        background: var(--surface-2);
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        padding: 6px 12px;
+        font-size: 0.8rem;
+        font-weight: 800;
+        color: var(--accent-2);
+        white-space: nowrap;
+      }
+
+      main { max-width: 820px; margin: 0 auto; padding: 14px 16px; }
+      .view { display: none; }
+      .view.active { display: block; }
+
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 18px;
+        padding: 15px;
+        box-shadow: var(--shadow);
+        margin-bottom: 14px;
+      }
+      .card h2 { margin: 0 0 8px; font-size: 1rem; display: flex; align-items: center; gap: 6px; }
+      .desc { margin: 0 0 12px; color: var(--muted); font-size: 0.83rem; line-height: 1.4; }
+
+      .kpi-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 9px; }
+      @media (min-width: 600px) { .kpi-grid.cols-4 { grid-template-columns: repeat(4, 1fr); } }
+      .kpi {
+        background: var(--surface-2);
+        border: 1px solid var(--border);
+        border-radius: 13px;
+        padding: 10px 12px;
+      }
+      .kpi .k-label { font-size: 0.71rem; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; }
+      .kpi .k-val { font-size: 1.2rem; font-weight: 900; margin-top: 2px; color: var(--text); }
+      .kpi .k-sub { font-size: 0.72rem; color: var(--accent-2); margin-top: 2px; }
+
+      .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+      button.btn {
+        border: none;
+        border-radius: 12px;
+        padding: 10px 14px;
+        font-size: 0.86rem;
+        font-weight: 800;
+        cursor: pointer;
+        font-family: inherit;
+        flex: 1;
+        min-width: 120px;
+      }
+      button.btn-primary { background: var(--accent); color: #04131a; }
+      button.btn-soft { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+      button.btn-danger { background: rgba(239, 68, 68, 0.18); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.35); }
+      button.btn-sm { padding: 7px 11px; font-size: 0.78rem; min-width: auto; flex: 0 0 auto; }
+
+      .chart-box {
+        background: #070d16;
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 10px;
+        margin-top: 12px;
+        overflow-x: auto;
+      }
+      svg.profile { width: 100%; min-width: 540px; height: 220px; display: block; }
+
+      .legend { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 8px; font-size: 0.74rem; color: var(--muted); }
+      .legend span { display: inline-flex; align-items: center; gap: 5px; }
+      .dot { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+
+      .slider-group {
+        background: var(--surface-2);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 11px 12px;
+        margin-bottom: 10px;
+      }
+      .slider-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 0.83rem;
+        font-weight: 700;
+        margin-bottom: 6px;
+      }
+      .slider-val { color: var(--accent-2); font-weight: 900; font-size: 0.92rem; }
+      input[type="range"] {
+        width: 100%;
+        accent-color: var(--accent);
+        cursor: pointer;
+        height: 6px;
+      }
+
+      .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+      @media (max-width: 560px) { .grid-2 { grid-template-columns: 1fr; } }
+
+      .field { margin-bottom: 10px; }
+      label { display: block; font-size: 0.78rem; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
+      input[type="text"], input[type="number"], select {
+        width: 100%;
+        padding: 10px 12px;
+        border-radius: 11px;
+        border: 1px solid var(--border);
+        background: var(--surface-2);
+        color: var(--text);
+        font-size: 0.9rem;
+        font-family: inherit;
+      }
+      input:focus, select:focus { outline: none; border-color: var(--accent); }
+
+      .climb-card {
+        background: var(--surface-2);
+        border: 1px solid var(--border);
+        border-left-width: 4px;
+        border-radius: 13px;
+        padding: 11px 12px;
+        margin-bottom: 9px;
+      }
+      .climb-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-weight: 800; font-size: 0.92rem; }
+      .climb-meta { margin-top: 6px; display: flex; flex-wrap: wrap; gap: 8px; font-size: 0.79rem; color: var(--muted); }
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 2px 8px;
+        border-radius: 999px;
+        font-size: 0.72rem;
+        font-weight: 800;
+        background: rgba(255, 255, 255, 0.06);
+        color: var(--text);
+      }
+      .pill.warn { background: rgba(239, 68, 68, 0.2); color: #fca5a5; }
+      .pill.ok { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; }
+
+      .split-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+      .split-table th { text-align: left; color: var(--muted); font-size: 0.73rem; padding: 6px; border-bottom: 1px solid var(--border); }
+      .split-table td { padding: 7px 6px; border-bottom: 1px solid rgba(31, 53, 82, 0.6); }
+
+      .tabbar {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 30;
+        background: rgba(8, 15, 24, 0.96);
+        backdrop-filter: blur(12px);
+        border-top: 1px solid var(--border);
+        padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+      }
+      .tabbar-inner { max-width: 820px; margin: 0 auto; display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+      .tab-btn {
+        border: none;
+        background: transparent;
+        color: var(--muted);
+        border-radius: 12px;
+        padding: 7px 4px;
+        font-size: 0.72rem;
+        font-weight: 800;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 2px;
+        cursor: pointer;
+      }
+      .tab-btn.active { color: var(--accent-2); background: var(--accent-soft); }
+
+      .toast {
+        position: fixed;
+        left: 50%;
+        bottom: calc(82px + env(safe-area-inset-bottom));
+        transform: translateX(-50%);
+        background: #eef6ff;
+        color: #080f18;
+        padding: 9px 16px;
+        border-radius: 999px;
+        font-size: 0.83rem;
+        font-weight: 800;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.2s ease;
+        z-index: 70;
+      }
+      .toast.show { opacity: 1; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="header-row">
+        <div class="brand">
+          <div class="brand-logo" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 32 32" fill="none">
+              <path d="M3 23L11 11L17 18L23 8L29 23H3Z" stroke="#04131a" stroke-width="2.5" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div>
+            <h1>TriRoute</h1>
+            <small id="headerSub">Simulador GPX · Bici y Carrera</small>
+          </div>
+        </div>
+        <div class="total-pill" id="headerTotalPill">Total: --:--</div>
+      </div>
+    </header>
+
+    <main>
+      <!-- 1. GPX BICI -->
+      <section id="view-bike" class="view active">
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+            <h2 style="margin:0;">🚴‍♂️ Sector Ciclismo</h2>
+            <div class="btn-row">
+              <button type="button" class="btn btn-primary btn-sm" id="btnUploadBikeGpx">📂 Subir .GPX</button>
+              <button type="button" class="btn btn-soft btn-sm" id="btnDemoBike">⚡ Ruta ejemplo</button>
+              <input type="file" id="bikeGpxInput" accept=".gpx,application/gpx+xml,text/xml" style="display:none;" />
+            </div>
+          </div>
+          <p class="desc" id="bikeRouteName">Carga un archivo .gpx ciclista o usa la ruta de ejemplo para analizar puertos y tiempos.</p>
+
+          <div class="kpi-grid cols-4" id="bikeKpis"></div>
+
+          <div class="chart-box">
+            <svg id="bikeChart" class="profile" viewBox="0 0 680 220" aria-label="Perfil ciclista"></svg>
+          </div>
+          <div class="legend">
+            <span><i class="dot" style="background:#06b6d4;"></i> Llano / Bajada</span>
+            <span><i class="dot" style="background:#10b981;"></i> Subida &lt;4%</span>
+            <span><i class="dot" style="background:#eab308;"></i> 4–6%</span>
+            <span><i class="dot" style="background:#f97316;"></i> 6–8%</span>
+            <span><i class="dot" style="background:#ef4444;"></i> &gt;8%</span>
+            <span>⚡ Toma gel/bidón</span>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>⚙️ Parámetros de simulación Bici</h2>
+          <div class="slider-group">
+            <div class="slider-head"><span>Peso total (Ciclista + Bici + Equipo)</span><span class="slider-val" id="valMass">80 kg</span></div>
+            <input type="range" id="inMass" min="50" max="125" step="1" value="80" />
+          </div>
+          <div class="slider-group">
+            <div class="slider-head"><span>Potencia media objetivo</span><span class="slider-val" id="valWatts">215 W (2.69 W/kg)</span></div>
+            <input type="range" id="inWatts" min="110" max="400" step="5" value="215" />
+          </div>
+          <div class="slider-group">
+            <div class="slider-head"><span>Viento aparente (+ cara / - cola)</span><span class="slider-val" id="valWind">0 km/h</span></div>
+            <input type="range" id="inWind" min="-25" max="25" step="1" value="0" />
+          </div>
+
+          <div class="grid-2">
+            <div class="field">
+              <label for="inPosture">Postura y aerodinámica (CdA)</label>
+              <select id="inPosture">
+                <option value="0.23">Cabra TT acoplado (CdA 0.23)</option>
+                <option value="0.27">Bici ruta con acoples (CdA 0.27)</option>
+                <option value="0.32" selected>Bici ruta escaladora (CdA 0.32)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="inGear">Desarrollo más suave (Plato × Piñón)</label>
+              <select id="inGear">
+                <option value="34/34">34 × 34 (Muy ligero)</option>
+                <option value="36/30" selected>36 × 30 (Compact estándar)</option>
+                <option value="39/28">39 × 28 (Exigente)</option>
+                <option value="42/28">42 × 28 (Cabra / Llano)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>⛰️ Puertos y repechos detectados (<span id="bikeClimbCount">0</span>)</h2>
+          <p class="desc">Calculados automáticamente filtrando el ruido GPS. Incluye aviso de cadencia mínima con tu desarrollo.</p>
+          <div id="bikeClimbsList"></div>
+        </div>
+      </section>
+
+      <!-- 2. GPX CARRERA -->
+      <section id="view-run" class="view">
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+            <h2 style="margin:0;">🏃‍♂️ Sector Carrera a Pie</h2>
+            <div class="btn-row">
+              <button type="button" class="btn btn-primary btn-sm" id="btnUploadRunGpx">📂 Subir .GPX</button>
+              <button type="button" class="btn btn-soft btn-sm" id="btnDemoRun">⚡ Ruta ejemplo</button>
+              <input type="file" id="runGpxInput" accept=".gpx,application/gpx+xml,text/xml" style="display:none;" />
+            </div>
+          </div>
+          <p class="desc" id="runRouteName">Carga el .gpx del circuito a pie para calcular el ritmo ajustado a pendiente (GAP).</p>
+
+          <div class="kpi-grid cols-4" id="runKpis"></div>
+
+          <div class="chart-box">
+            <svg id="runChart" class="profile" viewBox="0 0 680 220" aria-label="Perfil carrera"></svg>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>⚙️ Parámetros Carrera a Pie (GAP)</h2>
+          <div class="slider-group">
+            <div class="slider-head"><span>Ritmo llano objetivo (fresco)</span><span class="slider-val" id="valPace">4:20 min/km</span></div>
+            <input type="range" id="inPace" min="180" max="420" step="5" value="260" />
+          </div>
+          <div class="slider-group">
+            <div class="slider-head"><span>Penalización fatiga post-bici (T2)</span><span class="slider-val" id="valFatigue">+4%</span></div>
+            <input type="range" id="inFatigue" min="0" max="15" step="1" value="4" />
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>⛰️ Cuestas del circuito a pie (<span id="runClimbCount">0</span>)</h2>
+          <div id="runClimbsList"></div>
+        </div>
+
+        <div class="card">
+          <h2>⏱️ Parciales estimados por kilómetro</h2>
+          <div style="overflow-x:auto;">
+            <table class="split-table">
+              <thead><tr><th>Km</th><th>Desnivel</th><th>Pendiente</th><th>Ritmo real</th><th>Acumulado</th></tr></thead>
+              <tbody id="runSplitsBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. ESTRATEGIA Y RESUMEN -->
+      <section id="view-summary" class="view">
+        <div class="card">
+          <h2>🏁 Simulación completa de carrera</h2>
+          <p class="desc">Suma en tiempo real de tu sector ciclista, transición T2 y carrera a pie con ajuste fisiológico.</p>
+          <div class="slider-group">
+            <div class="slider-head"><span>Tiempo transición T2</span><span class="slider-val" id="valT2">2 min 30 s</span></div>
+            <input type="range" id="inT2" min="30" max="480" step="15" value="150" />
+          </div>
+          <div class="kpi-grid cols-4" id="summaryKpis"></div>
+        </div>
+
+        <div class="card">
+          <h2>⚡ Plan de avituallamiento y pacing</h2>
+          <div id="nutritionPlan"></div>
+        </div>
+      </section>
+
+      <!-- 4. MIS RUTAS (JSON) -->
+      <section id="view-routes" class="view">
+        <div class="card">
+          <h2>💾 Guardar simulación actual</h2>
+          <p class="desc">Guarda esta configuración (GPX Bici + GPX Carrera + tus datos) en tu dispositivo.</p>
+          <div class="field">
+            <label for="saveName">Nombre del evento o prueba</label>
+            <input type="text" id="saveName" placeholder="Ej. Half Vitoria 2027 · Plan A" />
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn btn-primary" id="btnSaveEvent">Guardar en dispositivo</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>📚 Eventos guardados y respaldo JSON</h2>
+          <div id="savedEventsList"></div>
+          <div class="btn-row" style="margin-top:12px;">
+            <button type="button" class="btn btn-soft" id="btnExportJson">⬇️ Exportar JSON</button>
+            <button type="button" class="btn btn-soft" id="btnImportTrigger">⬆️ Importar JSON</button>
+            <input type="file" id="importJsonInput" accept=".json,application/json" style="display:none;" />
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <nav class="tabbar">
+      <div class="tabbar-inner">
+        <button type="button" class="tab-btn active" data-tab="bike"><span>🚴‍♂️</span><span>GPX Bici</span></button>
+        <button type="button" class="tab-btn" data-tab="run"><span>🏃‍♂️</span><span>GPX Carrera</span></button>
+        <button type="button" class="tab-btn" data-tab="summary"><span>🏁</span><span>Resumen</span></button>
+        <button type="button" class="tab-btn" data-tab="routes"><span>💾</span><span>Rutas</span></button>
+      </div>
+    </nav>
+
+    <div id="toast" class="toast"></div>
+
+    <script>
+      const STORAGE_KEY = "triroute_state_v1";
+
+      const defaultState = {
+        params: { mass: 80, watts: 215, wind: 0, cda: 0.32, gear: "36/30", paceSec: 260, fatiguePct: 4, t2Sec: 150 },
+        bikeRoute: null,
+        runRoute: null,
+        savedEvents: []
+      };
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const p = JSON.parse(raw);
+            return {
+              params: { ...defaultState.params, ...(p.params || {}) },
+              bikeRoute: p.bikeRoute || null,
+              runRoute: p.runRoute || null,
+              savedEvents: Array.isArray(p.savedEvents) ? p.savedEvents : []
+            };
+          }
+        } catch {}
+        return JSON.parse(JSON.stringify(defaultState));
+      }
+
+      let state = loadState();
+
+      function saveState() {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+      }
+
+      function showToast(msg) {
+        const el = document.getElementById("toast");
+        el.textContent = msg;
+        el.classList.add("show");
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => el.classList.remove("show"), 2200);
+      }
+
+      function fmtTime(sec) {
+        if (!isFinite(sec) || sec <= 0) return "--:--";
+        const s = Math.round(sec);
+        const h = Math.floor(s / 3600);
+        const m = Math.floor((s % 3600) / 60);
+        const r = s % 60;
+        if (h > 0) return `${h}h ${String(m).padStart(2, "0")}m ${String(r).padStart(2, "0")}s`;
+        return `${m}m ${String(r).padStart(2, "0")}s`;
+      }
+
+      function fmtPace(secPerKm) {
+        const s = Math.round(secPerKm);
+        const m = Math.floor(s / 60);
+        const r = s % 60;
+        return `${m}:${String(r).padStart(2, "0")}/km`;
+      }
+
+      // Navegación
+      document.querySelectorAll(".tab-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const tab = btn.dataset.tab;
+          document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b === btn));
+          document.querySelectorAll(".view").forEach((v) => v.classList.toggle("active", v.id === `view-${tab}`));
+        });
+      });
+
+      // Parsing GPX y remuestreo a tramos regulares de 100 m
+      function haversine(lat1, lon1, lat2, lon2) {
+        const R = 6371000;
+        const toRad = (d) => (d * Math.PI) / 180;
+        const dLat = toRad(lat2 - lat1);
+        const dLon = toRad(lon2 - lon1);
+        const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+        return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      }
+
+      function parseGpxText(xmlText, fallbackName = "Ruta GPX") {
+        const doc = new DOMParser().parseFromString(xmlText, "application/xml");
+        const nameEl = doc.querySelector("trk > name, metadata > name");
+        const name = nameEl && nameEl.textContent.trim() ? nameEl.textContent.trim() : fallbackName;
+        const pts = Array.from(doc.querySelectorAll("trkpt, rtept")).map((pt) => ({
+          lat: parseFloat(pt.getAttribute("lat")),
+          lon: parseFloat(pt.getAttribute("lon")),
+          ele: parseFloat(pt.querySelector("ele")?.textContent || "0")
+        })).filter((p) => isFinite(p.lat) && isFinite(p.lon));
+
+        if (pts.length < 2) throw new Error("El archivo GPX no contiene suficientes puntos.");
+
+        // Construir perfil acumulado y suavizar elevación
+        const rawDist = [0];
+        for (let i = 1; i < pts.length; i++) {
+          rawDist.push(rawDist[i - 1] + haversine(pts[i - 1].lat, pts[i - 1].lon, pts[i].lat, pts[i].lon));
+        }
+        const totalDist = rawDist[rawDist.length - 1];
+        if (totalDist < 200) throw new Error("Ruta demasiado corta.");
+
+        // Remuestrear cada 100 m
+        const step = 100;
+        const samples = [];
+        let j = 0;
+        for (let d = 0; d <= totalDist; d += step) {
+          while (j < rawDist.length - 2 && rawDist[j + 1] < d) j++;
+          const span = Math.max(0.001, rawDist[j + 1] - rawDist[j]);
+          const t = Math.min(1, Math.max(0, (d - rawDist[j]) / span));
+          const ele = pts[j].ele + t * (pts[j + 1].ele - pts[j].ele);
+          samples.push({ dist: d, ele });
+        }
+
+        // Suavizado móvil (ventana 5 puntos = 500 m) para eliminar dientes de sierra GPS
+        const smooth = samples.map((s, idx) => {
+          let sum = 0, cnt = 0;
+          for (let k = Math.max(0, idx - 2); k <= Math.min(samples.length - 1, idx + 2); k++) {
+            sum += samples[k].ele;
+            cnt++;
+          }
+          return { dist: s.dist, ele: sum / cnt };
+        });
+
+        let gain = 0, loss = 0;
+        for (let i = 1; i < smooth.length; i++) {
+          const diff = smooth[i].ele - smooth[i - 1].ele;
+          if (diff > 0) gain += diff;
+          else loss += Math.abs(diff);
+        }
+
+        return { name, totalDist, gain: Math.round(gain), loss: Math.round(loss), points: smooth };
+      }
+
+      // Generador de rutas de ejemplo realistas
+      function createDemoRoute(type) {
+        const isBike = type === "bike";
+        const totalDist = isBike ? 90000 : 21100;
+        const step = 100;
+        const points = [];
+        let ele = 510;
+        for (let d = 0; d <= totalDist; d += step) {
+          const km = d / 1000;
+          if (isBike) {
+            if (km < 18) ele += 0.3;
+            else if (km < 26) ele += 5.4;       // Puerto 1: 8 km al 5.4%
+            else if (km < 34) ele -= 4.2;
+            else if (km < 55) ele += Math.sin(km * 0.5) * 1.6;
+            else if (km < 61) ele += 7.2;       // Puerto 2: 6 km al 7.2%
+            else if (km < 72) ele -= 5.8;
+            else ele += 0.4;
+          } else {
+            if (km < 4) ele += 0.4;
+            else if (km < 6.2) ele += 3.8;      // Cuesta 1: 2.2 km al 3.8%
+            else if (km < 9) ele -= 2.9;
+            else if (km < 14) ele += Math.sin(km * 0.9) * 1.1;
+            else if (km < 15.8) ele += 4.6;     // Cuesta 2: 1.8 km al 4.6%
+            else ele -= 2.4;
+          }
+          points.push({ dist: d, ele: Math.round(ele * 10) / 10 });
+        }
+        let gain = 0, loss = 0;
+        for (let i = 1; i < points.length; i++) {
+          const diff = points[i].ele - points[i - 1].ele;
+          if (diff > 0) gain += diff; else loss += Math.abs(diff);
+        }
+        return {
+          name: isBike ? "Ejemplo · Half Triatlón 90 km (2 Puertos)" : "Ejemplo · Media Maratón Triatlón 21.1 km",
+          totalDist,
+          gain: Math.round(gain),
+          loss: Math.round(loss),
+          points
+        };
+      }
+
+      // Detección de puertos y cuestas
+      function detectClimbs(points, minGain = 45, minLen = 500) {
+        const climbs = [];
+        let startIdx = null;
+        let maxGrade = 0;
+
+        for (let i = 1; i < points.length; i++) {
+          const dx = points[i].dist - points[i - 1].dist;
+          const dy = points[i].ele - points[i - 1].ele;
+          const grade = dx > 0 ? (dy / dx) * 100 : 0;
+
+          if (grade >= 1.8) {
+            if (startIdx === null) { startIdx = i - 1; maxGrade = grade; }
+            else if (grade > maxGrade) maxGrade = grade;
+          } else if (startIdx !== null) {
+            const len = points[i - 1].dist - points[startIdx].dist;
+            const gain = points[i - 1].ele - points[startIdx].ele;
+            if (len >= minLen && gain >= minGain) {
+              climbs.push({
+                startIdx,
+                endIdx: i - 1,
+                startKm: points[startIdx].dist / 1000,
+                endKm: points[i - 1].dist / 1000,
+                distKm: len / 1000,
+                gain: Math.round(gain),
+                avgGrade: (gain / len) * 100,
+                maxGrade
+              });
+            }
+            startIdx = null;
+            maxGrade = 0;
+          }
+        }
+        if (startIdx !== null) {
+          const last = points.length - 1;
+          const len = points[last].dist - points[startIdx].dist;
+          const gain = points[last].ele - points[startIdx].ele;
+          if (len >= minLen && gain >= minGain) {
+            climbs.push({
+              startIdx, endIdx: last,
+              startKm: points[startIdx].dist / 1000,
+              endKm: points[last].dist / 1000,
+              distKm: len / 1000,
+              gain: Math.round(gain),
+              avgGrade: (gain / len) * 100,
+              maxGrade
+            });
+          }
+        }
+        return climbs;
+      }
+
+      // Física ciclismo: resolver velocidad v (m/s) por bisección para potencia P dada
+      function solveBikeSpeed(watts, mass, cda, gradeRatio, windMs) {
+        const g = 9.81;
+        const crr = 0.0045;
+        const rho = 1.225;
+        const theta = Math.atan(gradeRatio);
+        const fGrav = mass * g * Math.sin(theta);
+        const fRoll = mass * g * crr * Math.cos(theta);
+
+        let lo = 0.8, hi = 28;
+        for (let iter = 0; iter < 28; iter++) {
+          const mid = (lo + hi) / 2;
+          const vAir = Math.max(0, mid + windMs);
+          const fAero = 0.5 * rho * cda * vAir * vAir;
+          const pReq = (fGrav + fRoll + fAero) * mid;
+          if (pReq > watts) hi = mid;
+          else lo = mid;
+        }
+        return (lo + hi) / 2;
+      }
+
+      function gradeColor(pct) {
+        if (pct < 1.5) return "#06b6d4";
+        if (pct < 4) return "#10b981";
+        if (pct < 6) return "#eab308";
+        if (pct < 8) return "#f97316";
+        return "#ef4444";
+      }
+
+      function renderProfileSvg(svgEl, points, nutritionMarkers = []) {
+        if (!points || points.length < 2) {
+          svgEl.innerHTML = "";
+          return;
+        }
+        const padL = 42, padR = 16, padT = 22, padB = 30;
+        const W = 680 - padL - padR;
+        const H = 220 - padT - padB;
+        const maxD = points[points.length - 1].dist;
+        const eles = points.map((p) => p.ele);
+        const minE = Math.min(...eles);
+        const maxE = Math.max(...eles);
+        const spanE = Math.max(25, maxE - minE);
+
+        const toX = (d) => padL + (d / maxD) * W;
+        const toY = (e) => padT + H - ((e - minE) / spanE) * H;
+
+        let out = `
+          <line x1="${padL}" y1="${padT}" x2="${padL + W}" y2="${padT}" stroke="#1f3552" stroke-dasharray="3 3"/>
+          <line x1="${padL}" y1="${padT + H / 2}" x2="${padL + W}" y2="${padT + H / 2}" stroke="#1f3552" stroke-dasharray="3 3"/>
+          <line x1="${padL}" y1="${padT + H}" x2="${padL + W}" y2="${padT + H}" stroke="#1f3552"/>
+          <text x="${padL - 6}" y="${padT + 4}" text-anchor="end" fill="#8ea7c7" font-size="10">${Math.round(maxE)}m</text>
+          <text x="${padL - 6}" y="${padT + H / 2 + 4}" text-anchor="end" fill="#8ea7c7" font-size="10">${Math.round(minE + spanE / 2)}m</text>
+          <text x="${padL - 6}" y="${padT + H}" text-anchor="end" fill="#8ea7c7" font-size="10">${Math.round(minE)}m</text>
+        `;
+
+        // Polígonos coloreados por tramo
+        for (let i = 1; i < points.length; i++) {
+          const p0 = points[i - 1], p1 = points[i];
+          const dx = p1.dist - p0.dist;
+          const pct = dx > 0 ? ((p1.ele - p0.ele) / dx) * 100 : 0;
+          const col = gradeColor(pct);
+          const x0 = toX(p0.dist), x1 = toX(p1.dist);
+          const y0 = toY(p0.ele), y1 = toY(p1.ele);
+          const yBase = padT + H;
+          out += `<polygon points="${x0},${yBase} ${x0},${y0} ${x1},${y1} ${x1},${yBase}" fill="${col}" fill-opacity="0.32"/>`;
+          out += `<line x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}" stroke="${col}" stroke-width="2.2"/>`;
+        }
+
+        // Eje X en km
+        for (let k = 0; k <= 5; k++) {
+          const d = (maxD * k) / 5;
+          const x = toX(d);
+          out += `<text x="${x}" y="${padT + H + 18}" text-anchor="middle" fill="#8ea7c7" font-size="10.5" font-weight="700">${(d / 1000).toFixed(0)} km</text>`;
+        }
+
+        // Marcadores de gel/avituallamiento
+        nutritionMarkers.forEach((m) => {
+          const x = toX(m.dist);
+          const y = toY(m.ele);
+          out += `<circle cx="${x}" cy="${y}" r="4.5" fill="#22d3ee" stroke="#080f18" stroke-width="1.5"/>`;
+          out += `<text x="${x}" y="${Math.max(13, y - 8)}" text-anchor="middle" fill="#eef6ff" font-size="10" font-weight="800">⚡${m.label}</text>`;
+        });
+
+        svgEl.innerHTML = out;
+      }
+
+      // Simulación Bici
+      function simulateBike() {
+        const route = state.bikeRoute;
+        const { mass, watts, wind, cda, gear } = state.params;
+        document.getElementById("valMass").textContent = `${mass} kg`;
+        document.getElementById("valWatts").textContent = `${watts} W (${(watts / mass).toFixed(2)} W/kg)`;
+        document.getElementById("valWind").textContent = `${wind > 0 ? "+" : ""}${wind} km/h`;
+
+        if (!route) {
+          document.getElementById("bikeKpis").innerHTML = `<div class="kpi"><div class="k-label">Estado</div><div class="k-val">Sin GPX</div><div class="k-sub">Sube ruta o carga ejemplo</div></div>`;
+          document.getElementById("bikeClimbsList").innerHTML = `<p class="desc" style="margin:0;">Sin datos de recorrido todavía.</p>`;
+          return null;
+        }
+
+        document.getElementById("bikeRouteName").textContent = route.name;
+        const windMs = wind / 3.6;
+        let totalTime = 0;
+        const segTimes = [0];
+        const nutrition = [];
+        let nextFeedTime = 1800; // Cada 30 min
+
+        for (let i = 1; i < route.points.length; i++) {
+          const p0 = route.points[i - 1], p1 = route.points[i];
+          const dx = p1.dist - p0.dist;
+          const dy = p1.ele - p0.ele;
+          const grade = dx > 0 ? dy / dx : 0;
+          // En subidas >4% simulamos un pacing +6% vatios; en bajadas pronunciadas <-4% soltamos piernas
+          const effWatts = grade > 0.04 ? watts * 1.06 : (grade < -0.04 ? watts * 0.65 : watts);
+          const v = solveBikeSpeed(effWatts, mass, cda, grade, windMs);
+          totalTime += dx / v;
+          segTimes.push(totalTime);
+
+          if (totalTime >= nextFeedTime && grade < 0.05) {
+            nutrition.push({ dist: p1.dist, ele: p1.ele, min: Math.round(totalTime / 60), km: (p1.dist / 1000).toFixed(1), label: `${Math.round(totalTime / 60)}'` });
+            nextFeedTime += 1800;
+          }
+        }
+
+        const avgKmh = (route.totalDist / 1000) / (totalTime / 3600);
+        const kj = Math.round((watts * totalTime) / 1000);
+
+        document.getElementById("bikeKpis").innerHTML = `
+          <div class="kpi"><div class="k-label">Tiempo Bici</div><div class="k-val">${fmtTime(totalTime)}</div><div class="k-sub">${avgKmh.toFixed(1)} km/h media</div></div>
+          <div class="kpi"><div class="k-label">Distancia</div><div class="k-val">${(route.totalDist / 1000).toFixed(1)} km</div><div class="k-sub">+${route.gain}m / -${route.loss}m</div></div>
+          <div class="kpi"><div class="k-label">Trabajo Total</div><div class="k-val">${kj} kJ</div><div class="k-sub">${(watts / mass).toFixed(2)} W/kg</div></div>
+          <div class="kpi"><div class="k-label">Avituallamiento</div><div class="k-val">${nutrition.length} tomas</div><div class="k-sub">Cada ~30 min en llano</div></div>
+        `;
+
+        renderProfileSvg(document.getElementById("bikeChart"), route.points, nutrition);
+
+        // Puertos
+        const climbs = detectClimbs(route.points, 50, 600);
+        document.getElementById("bikeClimbCount").textContent = climbs.length;
+        const [chainring, cog] = gear.split("/").map(Number);
+        const devMeters = (chainring / cog) * 2.105; // Desarrollo en metros (rueda 700x25c)
+
+        const climbsEl = document.getElementById("bikeClimbsList");
+        if (!climbs.length) {
+          climbsEl.innerHTML = `<p class="desc" style="margin:0;">Recorrido mayormente llano o rodador (sin puertos &gt;50m D+).</p>`;
+        } else {
+          climbsEl.innerHTML = climbs.map((c, idx) => {
+            const cTime = segTimes[c.endIdx] - segTimes[c.startIdx];
+            const cKmh = c.distKm / (cTime / 3600);
+            const minSpeedMs = solveBikeSpeed(watts * 1.06, mass, cda, c.maxGrade / 100, windMs);
+            const minRpm = Math.round((minSpeedMs * 60) / devMeters);
+            const col = gradeColor(c.avgGrade);
+            return `
+              <div class="climb-card" style="border-left-color:${col};">
+                <div class="climb-top">
+                  <span>Puerto ${idx + 1} · Km ${c.startKm.toFixed(1)} → ${c.endKm.toFixed(1)}</span>
+                  <span style="color:${col};">${c.avgGrade.toFixed(1)}% media (máx ${c.maxGrade.toFixed(1)}%)</span>
+                </div>
+                <div class="climb-meta">
+                  <span class="pill">📏 ${c.distKm.toFixed(2)} km</span>
+                  <span class="pill">⬆️ +${c.gain} m</span>
+                  <span class="pill">⏱️ ${fmtTime(cTime)} (${cKmh.toFixed(1)} km/h)</span>
+                  <span class="pill ${minRpm < 68 ? "warn" : "ok"}">⚙️ Rampa máx: ${minRpm} rpm (${gear})</span>
+                </div>
+              </div>
+            `;
+          }).join("");
+        }
+
+        return { totalTime, kj, nutrition, distKm: route.totalDist / 1000, gain: route.gain };
+      }
+
+      // Simulación Carrera a Pie (ecuación coste metabólico Minetti ajustada)
+      function runGradeFactor(gradeRatio) {
+        const g = Math.max(-0.25, Math.min(0.25, gradeRatio));
+        // Coste relativo respecto a llano (3.6 J/kg/m)
+        const cost = 155.4 * g ** 5 - 30.4 * g ** 4 - 43.3 * g ** 3 + 46.3 * g ** 2 + 19.5 * g + 3.6;
+        return Math.max(0.78, cost / 3.6);
+      }
+
+      function simulateRun() {
+        const route = state.runRoute;
+        const { paceSec, fatiguePct } = state.params;
+        document.getElementById("valPace").textContent = `${fmtPace(paceSec)}`;
+        document.getElementById("valFatigue").textContent = `+${fatiguePct}%`;
+
+        if (!route) {
+          document.getElementById("runKpis").innerHTML = `<div class="kpi"><div class="k-label">Estado</div><div class="k-val">Sin GPX</div><div class="k-sub">Sube circuito a pie</div></div>`;
+          document.getElementById("runClimbsList").innerHTML = `<p class="desc" style="margin:0;">Sin datos del circuito a pie todavía.</p>`;
+          document.getElementById("runSplitsBody").innerHTML = "";
+          return null;
+        }
+
+        document.getElementById("runRouteName").textContent = route.name;
+        const basePaceFatigued = paceSec * (1 + fatiguePct / 100);
+        let totalTime = 0;
+        const segTimes = [0];
+        const splits = [];
+        let kmStartIdx = 0;
+        let nextKm = 1000;
+
+        for (let i = 1; i < route.points.length; i++) {
+          const p0 = route.points[i - 1], p1 = route.points[i];
+          const dx = p1.dist - p0.dist;
+          const dy = p1.ele - p0.ele;
+          const grade = dx > 0 ? dy / dx : 0;
+          const sec = (dx / 1000) * basePaceFatigued * runGradeFactor(grade);
+          totalTime += sec;
+          segTimes.push(totalTime);
+
+          if (p1.dist >= nextKm || i === route.points.length - 1) {
+            const dSpan = p1.dist - route.points[kmStartIdx].dist;
+            const eDiff = p1.ele - route.points[kmStartIdx].ele;
+            const tSpan = totalTime - segTimes[kmStartIdx];
+            splits.push({
+              km: (p1.dist / 1000).toFixed(1),
+              eDiff: Math.round(eDiff),
+              pct: dSpan > 0 ? ((eDiff / dSpan) * 100).toFixed(1) : "0.0",
+              pace: fmtPace(tSpan / (dSpan / 1000)),
+              acc: fmtTime(totalTime)
+            });
+            kmStartIdx = i;
+            nextKm += 1000;
+          }
+        }
+
+        const avgPace = totalTime / (route.totalDist / 1000);
+        document.getElementById("runKpis").innerHTML = `
+          <div class="kpi"><div class="k-label">Tiempo Carrera</div><div class="k-val">${fmtTime(totalTime)}</div><div class="k-sub">Ritmo real ${fmtPace(avgPace)}</div></div>
+          <div class="kpi"><div class="k-label">Distancia</div><div class="k-val">${(route.totalDist / 1000).toFixed(2)} km</div><div class="k-sub">+${route.gain}m / -${route.loss}m</div></div>
+          <div class="kpi"><div class="k-label">Ritmo Base T2</div><div class="k-val">${fmtPace(basePaceFatigued)}</div><div class="k-sub">Incluye +${fatiguePct}% fatiga</div></div>
+          <div class="kpi"><div class="k-label">Geles a pie</div><div class="k-val">${Math.max(0, Math.floor(totalTime / 2100))} tomas</div><div class="k-sub">Cada 35 min aprox.</div></div>
+        `;
+
+        renderProfileSvg(document.getElementById("runChart"), route.points, []);
+
+        const climbs = detectClimbs(route.points, 15, 250);
+        document.getElementById("runClimbCount").textContent = climbs.length;
+        const climbsEl = document.getElementById("runClimbsList");
+        if (!climbs.length) {
+          climbsEl.innerHTML = `<p class="desc" style="margin:0;">Circuito llano sin cuestas pronunciadas.</p>`;
+        } else {
+          climbsEl.innerHTML = climbs.map((c, idx) => {
+            const cTime = segTimes[c.endIdx] - segTimes[c.startIdx];
+            const cPace = cTime / c.distKm;
+            const col = gradeColor(c.avgGrade);
+            return `
+              <div class="climb-card" style="border-left-color:${col};">
+                <div class="climb-top">
+                  <span>Cuesta ${idx + 1} · Km ${c.startKm.toFixed(1)} → ${c.endKm.toFixed(1)}</span>
+                  <span style="color:${col};">${c.avgGrade.toFixed(1)}% media (máx ${c.maxGrade.toFixed(1)}%)</span>
+                </div>
+                <div class="climb-meta">
+                  <span class="pill">📏 ${(c.distKm * 1000).toFixed(0)} m</span>
+                  <span class="pill">⬆️ +${c.gain} m</span>
+                  <span class="pill">⏱️ ${fmtTime(cTime)} · Ritmo GAP ${fmtPace(cPace)}</span>
+                </div>
+              </div>
+            `;
+          }).join("");
+        }
+
+        document.getElementById("runSplitsBody").innerHTML = splits.map((s) => `
+          <tr>
+            <td><strong>Km ${s.km}</strong></td>
+            <td>${s.eDiff >= 0 ? "+" : ""}${s.eDiff} m</td>
+            <td>${s.pct}%</td>
+            <td><strong>${s.pace}</strong></td>
+            <td>${s.acc}</td>
+          </tr>
+        `).join("");
+
+        return { totalTime, distKm: route.totalDist / 1000, gain: route.gain };
+      }
+
+      function renderSummary(bikeRes, runRes) {
+        const t2 = state.params.t2Sec;
+        const m = Math.floor(t2 / 60), s = t2 % 60;
+        document.getElementById("valT2").textContent = `${m} min ${String(s).padStart(2, "0")} s`;
+
+        const totalSec = (bikeRes ? bikeRes.totalTime : 0) + (runRes ? runRes.totalTime : 0) + (bikeRes && runRes ? t2 : 0);
+        document.getElementById("headerTotalPill").textContent = totalSec > 0 ? `Total: ${fmtTime(totalSec)}` : "Total: --:--";
+
+        document.getElementById("summaryKpis").innerHTML = `
+          <div class="kpi"><div class="k-label">🚴‍♂️ Sector Bici</div><div class="k-val">${bikeRes ? fmtTime(bikeRes.totalTime) : "--:--"}</div><div class="k-sub">${bikeRes ? `${bikeRes.distKm.toFixed(1)} km · +${bikeRes.gain}m` : "Pendiente"}</div></div>
+          <div class="kpi"><div class="k-label">🔄 Transición T2</div><div class="k-val">${fmtTime(t2)}</div><div class="k-sub">Cambio zapatillas</div></div>
+          <div class="kpi"><div class="k-label">🏃‍♂️ Carrera a Pie</div><div class="k-val">${runRes ? fmtTime(runRes.totalTime) : "--:--"}</div><div class="k-sub">${runRes ? `${runRes.distKm.toFixed(1)} km · +${runRes.gain}m` : "Pendiente"}</div></div>
+          <div class="kpi"><div class="k-label">🏁 Tiempo Combinado</div><div class="k-val" style="color:var(--accent-2);">${totalSec > 0 ? fmtTime(totalSec) : "--:--"}</div><div class="k-sub">Bici + T2 + Carrera</div></div>
+        `;
+
+        const planEl = document.getElementById("nutritionPlan");
+        if (!bikeRes && !runRes) {
+          planEl.innerHTML = `<p class="desc" style="margin:0;">Carga al menos una ruta GPX (o ruta de ejemplo) para generar el plan de geles y ritmo.</p>`;
+          return;
+        }
+        const items = [];
+        if (bikeRes) {
+          items.push(`<p class="desc"><strong>Gasto energético bici:</strong> ~${bikeRes.kj} kJ. Objetivo recomendado: <strong>60–80 g de carbohidratos/hora</strong> (${bikeRes.nutrition.length} tomas marcadas en tramos favorables del perfil).</p>`);
+          if (bikeRes.nutrition.length) {
+            items.push(`<div class="climb-meta" style="margin-bottom:10px;">${bikeRes.nutrition.map((n) => `<span class="pill ok">⚡ Min ${n.min} (Km ${n.km})</span>`).join("")}</div>`);
+          }
+        }
+        if (runRes) {
+          const runGels = Math.max(0, Math.floor(runRes.totalTime / 2100));
+          items.push(`<p class="desc" style="margin-bottom:0;"><strong>Estrategia carrera a pie:</strong> sal los primeros 2 km controlando el ritmo a <strong>${fmtPace(state.params.paceSec * (1 + state.params.fatiguePct / 100))}</strong> para asentar piernas tras la T2. Previstos <strong>${runGels} geles</strong> con agua en avituallamientos.</p>`);
+        }
+        planEl.innerHTML = items.join("");
+      }
+
+      function renderSavedEvents() {
+        const el = document.getElementById("savedEventsList");
+        if (!state.savedEvents.length) {
+          el.innerHTML = `<p class="desc" style="margin:0;">Aún no tienes simulaciones guardadas.</p>`;
+          return;
+        }
+        el.innerHTML = state.savedEvents.map((ev, idx) => `
+          <div class="climb-card">
+            <div class="climb-top">
+              <span>${ev.name}</span>
+              <span style="font-size:0.75rem;color:var(--muted);">${ev.date}</span>
+            </div>
+            <div class="climb-meta" style="margin-bottom:8px;">
+              <span class="pill">🚴‍♂️ ${ev.bikeRoute ? ev.bikeRoute.name : "Sin bici"}</span>
+              <span class="pill">🏃‍♂️ ${ev.runRoute ? ev.runRoute.name : "Sin carrera"}</span>
+            </div>
+            <div class="btn-row">
+              <button type="button" class="btn btn-soft btn-sm" data-load-ev="${idx}">Cargar simulación</button>
+              <button type="button" class="btn btn-danger btn-sm" data-del-ev="${idx}">Borrar</button>
+            </div>
+          </div>
+        `).join("");
+
+        el.querySelectorAll("[data-load-ev]").forEach((b) => {
+          b.addEventListener("click", () => {
+            const ev = state.savedEvents[Number(b.dataset.loadEv)];
+            if (!ev) return;
+            state.params = { ...defaultState.params, ...ev.params };
+            state.bikeRoute = ev.bikeRoute;
+            state.runRoute = ev.runRoute;
+            syncInputsFromState();
+            saveState();
+            runAll();
+            showToast(`Cargado: ${ev.name}`);
+          });
+        });
+
+        el.querySelectorAll("[data-del-ev]").forEach((b) => {
+          b.addEventListener("click", () => {
+            state.savedEvents.splice(Number(b.dataset.delEv), 1);
+            saveState();
+            renderSavedEvents();
+            showToast("Simulación eliminada");
+          });
+        });
+      }
+
+      function syncInputsFromState() {
+        const p = state.params;
+        document.getElementById("inMass").value = p.mass;
+        document.getElementById("inWatts").value = p.watts;
+        document.getElementById("inWind").value = p.wind;
+        document.getElementById("inPosture").value = String(p.cda);
+        document.getElementById("inGear").value = p.gear;
+        document.getElementById("inPace").value = p.paceSec;
+        document.getElementById("inFatigue").value = p.fatiguePct;
+        document.getElementById("inT2").value = p.t2Sec;
+      }
+
+      function runAll() {
+        const b = simulateBike();
+        const r = simulateRun();
+        renderSummary(b, r);
+      }
+
+      // Listeners controles
+      [
+        ["inMass", "mass", Number],
+        ["inWatts", "watts", Number],
+        ["inWind", "wind", Number],
+        ["inPosture", "cda", Number],
+        ["inGear", "gear", String],
+        ["inPace", "paceSec", Number],
+        ["inFatigue", "fatiguePct", Number],
+        ["inT2", "t2Sec", Number]
+      ].forEach(([id, key, cast]) => {
+        const el = document.getElementById(id);
+        el.addEventListener("input", () => {
+          state.params[key] = cast(el.value);
+          saveState();
+          runAll();
+        });
+        el.addEventListener("change", () => {
+          state.params[key] = cast(el.value);
+          saveState();
+          runAll();
+        });
+      });
+
+      // Subida GPX Bici y Carrera
+      document.getElementById("btnUploadBikeGpx").addEventListener("click", () => document.getElementById("bikeGpxInput").click());
+      document.getElementById("bikeGpxInput").addEventListener("change", (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            state.bikeRoute = parseGpxText(reader.result, file.name.replace(/\.gpx$/i, ""));
+            saveState();
+            runAll();
+            showToast("GPX de bici cargado");
+          } catch (err) {
+            showToast(err.message || "Error leyendo GPX");
+          } finally {
+            e.target.value = "";
+          }
+        };
+        reader.readAsText(file);
+      });
+
+      document.getElementById("btnUploadRunGpx").addEventListener("click", () => document.getElementById("runGpxInput").click());
+      document.getElementById("runGpxInput").addEventListener("change", (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            state.runRoute = parseGpxText(reader.result, file.name.replace(/\.gpx$/i, ""));
+            saveState();
+            runAll();
+            showToast("GPX de carrera cargado");
+          } catch (err) {
+            showToast(err.message || "Error leyendo GPX");
+          } finally {
+            e.target.value = "";
+          }
+        };
+        reader.readAsText(file);
+      });
+
+      document.getElementById("btnDemoBike").addEventListener("click", () => {
+        state.bikeRoute = createDemoRoute("bike");
+        saveState();
+        runAll();
+        showToast("Ruta ejemplo bici cargada");
+      });
+
+      document.getElementById("btnDemoRun").addEventListener("click", () => {
+        state.runRoute = createDemoRoute("run");
+        saveState();
+        runAll();
+        showToast("Ruta ejemplo carrera cargada");
+      });
+
+      // Guardar / Exportar / Importar
+      document.getElementById("btnSaveEvent").addEventListener("click", () => {
+        const name = document.getElementById("saveName").value.trim() || `Triatlón ${new Date().toISOString().slice(0, 10)}`;
+        state.savedEvents.unshift({
+          name,
+          date: new Date().toISOString().slice(0, 10),
+          params: { ...state.params },
+          bikeRoute: state.bikeRoute,
+          runRoute: state.runRoute
+        });
+        document.getElementById("saveName").value = "";
+        saveState();
+        renderSavedEvents();
+        showToast("Simulación guardada");
+      });
+
+      document.getElementById("btnExportJson").addEventListener("click", () => {
+        const blob = new Blob([JSON.stringify({ app: "TriRoute", exportedAt: new Date().toISOString(), ...state }, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `triroute-backup-${new Date().toISOString().slice(0, 10)}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast("JSON exportado");
+      });
+
+      const importJsonInput = document.getElementById("importJsonInput");
+      document.getElementById("btnImportTrigger").addEventListener("click", () => importJsonInput.click());
+      importJsonInput.addEventListener("change", (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const p = JSON.parse(reader.result);
+            state = {
+              params: { ...defaultState.params, ...(p.params || {}) },
+              bikeRoute: p.bikeRoute || null,
+              runRoute: p.runRoute || null,
+              savedEvents: Array.isArray(p.savedEvents) ? p.savedEvents : []
+            };
+            syncInputsFromState();
+            saveState();
+            runAll();
+            renderSavedEvents();
+            showToast("Respaldo JSON importado");
+          } catch {
+            showToast("Archivo JSON no válido");
+          } finally {
+            importJsonInput.value = "";
+          }
+        };
+        reader.readAsText(file);
+      });
+
+      syncInputsFromState();
+      runAll();
+      renderSavedEvents();
+
+      if ("serviceWorker" in navigator) {
+        window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
+      }
+    </script>
+  </body>
+</html>
